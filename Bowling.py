@@ -47,11 +47,41 @@ class BowlingGame:
 # Flet UI
 def main(page: ft.Page):
     page.title = "볼링 게임"
-    page.window_width = 500
+    page.window_width = 600
     page.window_height = 700
+    page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
 
-    result_text = ft.Text("", size=14)
+    frames_row = ft.Row(alignment=ft.MainAxisAlignment.CENTER, wrap=True, spacing=12)
+    final_score = ft.Text("", size=22, weight="bold")
 
+    def create_frame_box(top_text, score):
+        return ft.Container(
+            content=ft.Column(
+                [
+                    ft.Container(
+                        content=ft.Text(top_text, size=20, weight="bold", color="black"),
+                        height=40,
+                        alignment=ft.Alignment(0, 0),
+                        border=ft.border.only(bottom=ft.border.BorderSide(2, "black"))
+                    ),
+
+                
+                    ft.Container(
+                        content=ft.Text(str(score), size=18, weight="bold", color="blue"),
+                        height=40,
+                        alignment=ft.Alignment(0, 0)
+                    )
+                ],
+                spacing=0
+            ),
+            width=65,
+            height=85,
+            border=ft.border.all(2, "black"),
+            border_radius=8,
+            bgcolor="#F9F9F9",
+            padding=2
+        )
+    
     def play_game(e):
         game = BowlingGame()
 
@@ -80,41 +110,57 @@ def main(page: ft.Page):
         rolls = game.rolls
         scores = game.score()
 
+        frames_row.controls.clear()
+
         index = 0
-        result = "볼링 점수판\n\n"
 
-        for frame in range(1, 11):
-            if rolls[index] == 10:
-                frame_str = "[ X ]"
-                index += 1
+        for frame in range(10):
+            if frame == 9:
+                remaining = rolls[index:]
+                text = " ".join(
+                    "X" if r == 10 else str(r) for r in remaining
+                )
 
-            elif rolls[index] + rolls[index+1] == 10:
-                frame_str = f"[ {rolls[index]} | / ]"
+            elif index < len(rolls) and rolls[index] == 10:
+                text = "X"
+                index  += 1
+
+            elif index + 1 < len(rolls):
+                if rolls[index] + rolls[index + 1] == 10:
+                    text = f"{rolls[index]} /"
+                else:
+                    text = f"{rolls[index]} {rolls[index + 1]}"
                 index += 2
 
             else:
-                frame_str = f"[ {rolls[index]} | {rolls[index+1]} ]"
-                index += 2
+                text = str(rolls[index]) if index < len(rolls) else "-"
 
-            result += f"{frame}프레임: {frame_str} → {scores[frame-1]}\n"
+            frames_row.controls.append(
+                create_frame_box(text, scores[frame])
+            )
 
-        result += f"\n최종 점수: {scores[-1]}"
-
-        result_text.value = result
+        final_score.value = f"최종 점수: {scores[-1]}"
         page.update()
 
-    # UI 구성
     page.add(
         ft.Column(
             [
-                ft.Text("볼링 게임", size=24, weight="bold"),
-                ft.ElevatedButton("게임 시작", on_click=play_game),
-                result_text
+                ft.Text("볼링 게임", size=30, weight="bold"),
+                ft.ElevatedButton(
+                    "게임 시작",
+                    on_click=play_game,
+                    width=200,
+                    height=50
+                ),
+                ft.Divider(),
+                frames_row,
+                ft.Divider(),
+                final_score
             ],
-            alignment="center"
+            alignment=ft.MainAxisAlignment.CENTER,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER
         )
     )
 
 
-# 실행
 ft.app(target=main)
